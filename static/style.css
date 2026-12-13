@@ -1,0 +1,23 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f0f0;
+    color: #222;
+    margin: 20px;
+}
+main {
+    max-width: 650px;
+    margin: 40px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 8px;
+}
+li {
+    margin-bottom: 10px;
+}
+button {
+    padding: 8px 15px;
+    cursor: pointer;
+}
+p {
+    overflow-wrap: anywhere;
+}

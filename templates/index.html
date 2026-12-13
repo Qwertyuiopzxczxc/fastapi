@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Предметы пользователя</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+<body>
+    <main>
+        <h1>Пользователь: {{ user.name }}</h1>
+        <h2>Список предметов</h2>
+        <ul>
+            {% for item in user.items %}
+                <li><b>{{ item.name }}</b> — {{ item.description }}</li>
+            {% else %}
+                <li>Нет предметов</li>
+            {% endfor %}
+        </ul>
+
+        <h2>Загрузка изображения</h2>
+        <form action="/upload/" method="post" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".png,.jpg,.jpeg" required>
+            <button type="submit">Загрузить</button>
+        </form>
+        {% if message %}
+            <p>{{ message }}</p>
+        {% endif %}
+        <p><a href="/docs">Открыть Swagger UI (CRUD)</a></p>
+    </main>
+</body>
+</html>
