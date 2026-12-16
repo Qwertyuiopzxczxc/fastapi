@@ -10,6 +10,8 @@ from sqlalchemy import create_engine, Column, Integer, String, inspect
 from sqlalchemy.orm import declarative_base, sessionmaker
 from PIL import Image, UnidentifiedImageError
 
+from services.redis_service import check_connection, increment_visits, get_visits
+
 BASE_DIR = Path(__file__).resolve().parent
 UPLOADS = BASE_DIR / "uploads"
 UPLOADS.mkdir(exist_ok=True)
@@ -17,6 +19,7 @@ UPLOADS.mkdir(exist_ok=True)
 app = FastAPI()
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
 
 # Модели Pydantic
 class Item(BaseModel):
@@ -50,7 +53,7 @@ class DBItem(Base):
 first_run = not inspect(engine).has_table("items")
 Base.metadata.create_all(engine)
 
-# Начальные данные для примера
+# Начальные данные
 if first_run:
     with Session() as db:
         db.add_all([
@@ -112,14 +115,23 @@ def delete_item(item_id: int):
 def show_page(request: Request, message="", status_code=200):
     items = [ItemOut.model_validate(item) for item in get_items()]
     user = User(name="Алексей", items=items)
+
     return templates.TemplateResponse(
-        request=request, name="index.html",
-        context={"user": user, "message": message}, status_code=status_code
+        request=request,
+        name="index.html",
+        context={
+            "user": user,
+            "message": message,
+            "redis_connected": check_connection(),
+            "visits": get_visits()
+        },
+        status_code=status_code
     )
 
 
 @app.get("/")
 def home(request: Request):
+    increment_visits()
     return show_page(request)
 
 
@@ -127,6 +139,7 @@ def home(request: Request):
 async def upload(request: Request, file: UploadFile = File(...)):
     data = await file.read(5 * 1024 * 1024 + 1)
     await file.close()
+
     if len(data) > 5 * 1024 * 1024:
         return show_page(request, "Файл больше 5 МБ", 400)
 
@@ -134,7 +147,13 @@ async def upload(request: Request, file: UploadFile = File(...)):
         with Image.open(BytesIO(data)) as image:
             image_format = image.format
             image.verify()
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError
+    ):
         return show_page(request, "Выберите изображение PNG или JPG", 400)
 
     if image_format not in ("PNG", "JPEG"):
@@ -143,4 +162,5 @@ async def upload(request: Request, file: UploadFile = File(...)):
     extension = ".png" if image_format == "PNG" else ".jpg"
     filename = uuid4().hex + extension
     (UPLOADS / filename).write_bytes(data)
+
     return show_page(request, f"Файл загружен: {filename}")
