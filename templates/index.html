@@ -9,7 +9,20 @@
 <body>
     <main>
         <h1>Пользователь: {{ user.name }}</h1>
+
+        {% if redis_connected %}
+            <p style="color: green;">Redis подключён</p>
+        {% else %}
+            <p style="color: red;">Redis недоступен</p>
+        {% endif %}
+
+        <p>
+            Количество посещений:
+            <b>{{ visits if visits is not none else "Недоступно" }}</b>
+        </p>
+
         <h2>Список предметов</h2>
+
         <ul>
             {% for item in user.items %}
                 <li><b>{{ item.name }}</b> — {{ item.description }}</li>
@@ -19,13 +32,16 @@
         </ul>
 
         <h2>Загрузка изображения</h2>
+
         <form action="/upload/" method="post" enctype="multipart/form-data">
             <input type="file" name="file" accept=".png,.jpg,.jpeg" required>
             <button type="submit">Загрузить</button>
         </form>
+
         {% if message %}
             <p>{{ message }}</p>
         {% endif %}
+
         <p><a href="/docs">Открыть Swagger UI (CRUD)</a></p>
     </main>
 </body>
